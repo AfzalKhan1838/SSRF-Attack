@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SSRF Demo Lab</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<div class="container">
+  <h1>🚨 SSRF Demo Lab</h1>
+  <p>Test SSRF attacks and see real-time protection 🔐</p>
+
+  <input id="urlInput" placeholder="Enter URL..." />
+  <button onclick="fetchData()">Fetch</button>
+
+  <pre id="result"></pre>
+
+  <h2>📊 Attack Logs</h2>
+  <ul id="logs"></ul>
+</div>
+
+<script>
+async function fetchData() {
+  const url = document.getElementById("urlInput").value;
+  const resultBox = document.getElementById("result");
+
+  resultBox.innerText = "⏳ Loading...";
+
+  try {
+    const res = await fetch("/fetch", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ url })
+    });
+
+    const data = await res.json();
+
+    if (data.type === "ssrf") {
+      resultBox.innerHTML = "🚫 <b>SSRF BLOCKED</b><br>" + data.error;
+      resultBox.style.color = "red";
+
+    } else if (data.type === "success") {
+      resultBox.innerHTML = "✅ <b>SUCCESS</b><br>" + data.data;
+      resultBox.style.color = "lightgreen";
+
+    } else {
+      resultBox.innerHTML = "⚠ <b>ERROR</b><br>" + data.error;
+      resultBox.style.color = "orange";
+    }
+
+    loadLogs();
+
+  } catch (err) {
+    resultBox.innerText = "❌ Request Failed";
+  }
+}
+
+
+// 🔄 Load Logs
+async function loadLogs() {
+  const res = await fetch("/logs");
+  const data = await res.json();
+
+  const logBox = document.getElementById("logs");
+  logBox.innerHTML = "";
+
+  data.slice().reverse().forEach(item => {
+    const li = document.createElement("li");
+    li.innerText = `${item.url} → ${item.status}`;
+
+    if (item.status === "Blocked") li.style.color = "red";
+    else if (item.status === "Allowed") li.style.color = "lightgreen";
+    else li.style.color = "orange";
+
+    logBox.appendChild(li);
+  });
+}
+</script>
+
+</body>
+</html>
